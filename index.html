@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7e9">
+<title>Little Pet Academy｜小小宠物学院</title>
+<style>
+:root{--ink:#493c35;--muted:#88796e;--cream:#fff7e9;--pink:#ffe2e5;--peach:#ffd9bd;--mint:#dff3e7;--lav:#e9e2ff;--yellow:#ffe9a8;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#fff7e9,#fff0e9);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:20px 18px 12px;max-width:900px;margin:auto}
+h1{font-size:25px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px}
+main{max-width:900px;margin:auto;padding:0 14px 36px}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill,button,select{border:0;border-radius:18px;padding:10px 14px;font-size:14px;background:white;color:var(--ink);box-shadow:0 2px 8px #684b2412}
+button{cursor:pointer;font-weight:650}button:active{transform:scale(.98)}button.primary{background:#f4b8a8}button.soft{background:var(--mint)}button:disabled{opacity:.45}
+.stats{display:flex;gap:8px}.stat{background:#fff;border-radius:15px;padding:9px 12px;font-size:13px}
+.hero{margin:14px 0;background:linear-gradient(120deg,#ffe6cf,#f8e5ff);border-radius:24px;padding:18px;display:flex;align-items:center;gap:14px}
+.pet{font-size:58px;line-height:1}.hero h2{margin:0 0 5px;font-size:20px}.hero p{margin:0;color:#76675e;font-size:13px}
+.tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}.tabs button.active{background:#59483f;color:white}
+.panel{background:#fff;border-radius:22px;padding:18px;margin:12px 0;box-shadow:0 5px 18px #684b2410}
+.panel h3{margin:0 0 8px;font-size:18px}.hint{font-size:13px;color:var(--muted);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choice{background:#fff8f1;border:2px solid transparent;border-radius:17px;padding:15px 10px;text-align:center;min-height:92px;font-size:16px}
+.choice .emoji{font-size:30px;display:block;margin-bottom:5px}.choice.correct{border-color:#77bd8e;background:#effaf1}.choice.wrong{border-color:#e99a9a}
+.bigword{text-align:center;font-size:38px;font-weight:800;padding:12px}.listen{text-align:center;padding:8px}
+.listen .emoji{font-size:62px}.listen .word{font-size:25px;font-weight:750;margin:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.progress{height:9px;background:#f1ebe4;border-radius:10px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;background:#9bceb0;width:0}
+.notice{font-size:13px;color:#6f6259;min-height:22px;margin-top:10px}
+.book{background:#fff4d9;border-radius:18px;padding:16px;font-size:18px;line-height:1.7}
+.small{font-size:12px;color:var(--muted)}.petshop{display:flex;gap:10px;flex-wrap:wrap}.item{flex:1;min-width:130px;background:#fff8f1;border-radius:16px;padding:14px;text-align:center}
+.item .emoji{font-size:35px}.footer{text-align:center;color:#9a8c81;font-size:11px;padding:14px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:22px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div><h1>🐾 Little Pet Academy</h1><div class="sub">小小宠物学院 · 每天学一点，和宠物一起长大</div></div>
+  <div class="stats"><div class="stat">⭐ <b id="stars">0</b></div><div class="stat">🪙 <b id="coins">0</b></div></div>
+ </div>
+</header>
+<main>
+ <section class="hero">
+  <div class="pet" id="heroPet">🐱</div>
+  <div style="flex:1"><h2 id="welcome">欢迎来到宠物学院！</h2><p id="profileDesc">选择自己的学习任务，完成后可以获得星星和金币。</p></div>
+ </section>
+ <div class="top">
+  <div class="pills"><button id="sis" class="primary" onclick="setProfile('姐姐')">👧 姐姐</button><button id="lil" onclick="setProfile('妹妹')">👧 妹妹</button></div>
+  <div class="small" id="levelText">学习档案：姐姐</div>
+ </div>
+ <nav class="tabs">
+  <button class="active" id="tab-cn" onclick="showTab('cn')">📖 中文阅读</button>
+  <button id="tab-es" onclick="showTab('es')">🎧 Español 西班牙语</button>
+  <button id="tab-pet" onclick="showTab('pet')">🏡 宠物小屋</button>
+ </nav>
+ <section id="content"></section>
+ <div class="footer">学习进度保存在当前设备的浏览器中 · 家长可协助选择任务</div>
+</main>
+<script>
+const defaults={姐姐:{stars:0,coins:0,pet:"🐱",decor:"🌼"},妹妹:{stars:0,coins:0,pet:"🐰",decor:"🌷"}};
+let profile="姐姐",tab="cn",state=load();
+function load(){try{return JSON.parse(localStorage.getItem("lpa-state"))||structuredClone(defaults)}catch(e){return JSON.parse(JSON.stringify(defaults))}}
+function save(){localStorage.setItem("lpa-state",JSON.stringify(state));updateStats()}
+function updateStats(){let s=state[profile];document.getElementById("stars").textContent=s.stars;document.getElementById("coins").textContent=s.coins;document.getElementById("heroPet").textContent=s.pet;document.getElementById("welcome").textContent=profile+"的宠物小屋";document.getElementById("levelText").textContent="学习档案："+profile;document.getElementById("profileDesc").textContent=profile==="姐姐"?"挑战句子、故事和听力任务，解锁更多宠物装饰。":"从图片、声音和简单词语开始，慢慢积累自信。"}
+function setProfile(p){profile=p;document.getElementById("sis").className=p==="姐姐"?"primary":"";document.getElementById("lil").className=p==="妹妹"?"primary":"";updateStats();render()}
+function showTab(t){tab=t;["cn","es","pet"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("active",x===t));render()}
+function reward(){state[profile].stars+=1;state[profile].coins+=3;save()}
+function speak(text,lang){if(!("speechSynthesis"in window)){alert("当前浏览器暂不支持语音朗读。请使用 iPad Safari 或更新浏览器。");return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=profile==="妹妹"?.78:.9;speechSynthesis.speak(u)}
+function render(){let c=document.getElementById("content");if(tab==="cn")renderCN(c);else if(tab==="es")renderES(c);else renderPet(c)}
+function renderCN(c){
+ let sister=profile==="姐姐";
+ let items=sister?[
+  {q:"“小猫在窗边晒太阳。” 这句话里，谁在晒太阳？",a:["小猫","小狗","小鸟"],correct:0,emoji:["🐱","🐶","🐦"],book:"小猫咪咪喜欢晒太阳。早上，它跳到窗台上，看见花园里的蝴蝶。咪咪轻轻地伸出爪子，蝴蝶飞走了。"},
+  {q:"“雨停了，彩虹出来了。” 彩虹什么时候出现？",a:["下雨前","雨停后","晚上"],correct:1,emoji:["🌧️","🌈","🌙"],book:"雨停了。云朵慢慢散开，天空出现一道彩虹。小兔和彩虹打招呼，开心地跳起舞来。"}
+ ]:[
+  {q:"看图认一认：这是什么？",a:["猫","狗","鱼"],correct:0,emoji:["🐱","🐶","🐟"],book:"小猫。"},
+  {q:"哪个字是“花”？",a:["日","花","山"],correct:1,emoji:["☀️","🌸","⛰️"],book:"花。红花。"}
+ ];
+ c.innerHTML=`<div class="panel"><h3>🧠 500 字系统识字课</h3><p class="hint">按孩子的掌握情况学习新字并安排复习。</p><button class="primary" onclick="renderHanziCourse()">进入 500 字识字课程 →</button></div><div class="panel"><h3>📖 中文小任务</h3><p class="hint">${sister?"读一读，再想一想句子的意思。":"看图片认汉字，读一读简单词语。"} 每完成一题获得奖励。</p><div class="progress"><span style="width:0%" id="cnprog"></span></div><div id="cnquiz"></div></div><div class="panel"><h3>📚 今日小阅读</h3><div class="book" id="story">${items[0].book}</div><div class="row" style="margin-top:12px"><button class="soft" onclick="speak(document.getElementById('story').innerText,'zh-CN')">🔊 听一听</button><button onclick="nextStory()">换一个故事</button></div><p class="small">提示：语音为设备合成朗读，并非真人录音。</p>
+<div class="panel" style="padding:14px;margin-top:14px;background:#fffaf1">
+<h3>📚 每日绘本 · 跟着读</h3><p class="hint">先听整篇，再逐句听、逐句读。不会的句子可以反复播放。</p>
+<div id="cnbookTitle" class="word">小兔找朋友</div><div id="cnbookLines" class="book"></div>
+<div class="row" style="margin-top:10px"><button class="primary" onclick="speakCNBook()">🔊 听整篇</button><button class="soft" onclick="speakCNLine()">🔊 听这一句</button><button onclick="nextCNLine()">下一句 →</button></div>
+<div class="small" id="cnbookProgress" style="margin-top:8px"></div>
+</div>
+<div class="panel" style="padding:14px;margin-top:14px;background:#f4fbf7">
+<h3>💬 每日生活对话 · 听一听</h3><p class="hint">听两个人的简单对话，熟悉日常表达。</p>
+<div id="cndialogue" class="book"></div>
+<div class="row" style="margin-top:10px"><button class="primary" onclick="speakCNDialogue()">🔊 播放对话</button><button onclick="nextCNDialogue()">换一段对话</button></div>
+</div></div>`;
+ let idx=0,done=0;window.cnItems=items;window.cnIdx=0;showCNQuestion();renderCNDaily();
+}
+function showCNQuestion(){let q=window.cnItems[window.cnIdx],el=document.getElementById("cnquiz");if(!el)return;el.innerHTML=`<div class="bigword">${q.q}</div><div class="grid">${q.a.map((a,i)=>`<button class="choice" onclick="answerCN(${i})"><span class="emoji">${q.emoji[i]}</span>${a}</button>`).join("")}</div><div class="notice" id="cnmsg"></div>`;document.getElementById("cnprog").style.width=(window.cnIdx/window.cnItems.length*100)+"%"}
+function answerCN(i){let q=window.cnItems[window.cnIdx],m=document.getElementById("cnmsg");if(i===q.correct){m.textContent="答对啦！⭐ 获得 1 颗星星和 3 枚金币。";reward();setTimeout(()=>{window.cnIdx++;if(window.cnIdx<window.cnItems.length)showCNQuestion();else{document.getElementById("cnquiz").innerHTML="<div class='listen'><div style='font-size:44px'>🎉</div><b>今天的中文任务完成啦！</b><p>真棒！明天再来继续学习。</p></div>";document.getElementById("cnprog").style.width="100%"}},650)}else m.textContent="再想一想，慢慢来！"}
+let storyIndex=0;function nextStory(){let stories=profile==="姐姐"?["小熊想摘苹果。它请长颈鹿帮忙，终于摘到了红苹果。它把苹果分给朋友们。","小鸟第一次学飞。它从树枝上轻轻跳起，张开翅膀。风托着它飞过小河。"]:["小兔看见一朵花。花是红色的。","小狗去公园。它看见一只小鸟。"];storyIndex=(storyIndex+1)%stories.length;document.getElementById("story").textContent=stories[storyIndex]}
+function renderES(c){
+ let sister=profile==="姐姐";
+ let vocab=sister?[{es:"Buenos días",zh:"早上好",em:"🌞"},{es:"¿Cómo estás?",zh:"你好吗？",em:"😊"},{es:"Quiero agua.",zh:"我想要水。",em:"💧"},{es:"El perro corre.",zh:"小狗在跑。",em:"🐕"}]:[{es:"gato",zh:"猫",em:"🐱"},{es:"perro",zh:"狗",em:"🐶"},{es:"agua",zh:"水",em:"💧"},{es:"hola",zh:"你好",em:"👋"}];
+ c.innerHTML=`<div class="panel"><h3>🎙️ 系统西班牙语课程</h3><p class="hint">分组学习常用词和日常句子，听标准发音后自己朗读。</p><button class="primary" onclick="renderSpanishCourse()">进入西班牙语听说课程 →</button></div><div class="panel"><h3>🎧 西班牙语听力小站</h3><p class="hint">${sister?"先听句子，再看意思，最后试着跟读。":"先听声音、看图片，再选一选。多听几遍也没关系！"} </p><div class="listen"><div class="emoji" id="esemoji">${vocab[0].em}</div><div class="word" id="esword">${vocab[0].es}</div><div id="eszh" class="small">${sister?vocab[0].zh:"听一听，再选择对应的意思"}</div><div class="row" style="max-width:440px;margin:14px auto"><button class="primary" onclick="speak(window.esVocab[window.esIdx].es,'es-MX')">🔊 听西班牙语</button><button class="soft" onclick="speak(window.esVocab[window.esIdx].zh,'zh-CN')">听中文意思</button></div></div><div id="esoptions" class="grid"></div><div class="notice" id="esmsg"></div><div class="row" style="margin-top:12px"><button onclick="prevES()">上一张</button><button class="primary" onclick="nextES()">下一张 →</button></div></div>
+<div class="panel"><h3>📖 Cuento del día · 每日小故事</h3><p class="hint">先听故事，再逐句听。姐姐的句子稍长，妹妹的句子更短。</p>
+<div id="esbookTitle" class="word">El gatito</div><div id="esbookLines" class="book"></div>
+<div class="row" style="margin-top:10px"><button class="primary" onclick="speakESBook()">🔊 听整篇西语</button><button class="soft" onclick="speakESLine()">🔊 听这一句</button><button onclick="nextESLine()">下一句 →</button></div><div id="esbookProgress" class="small" style="margin-top:8px"></div>
+</div>
+<div class="panel"><h3>💬 Diálogo del día · 每日情景对话</h3><p class="hint">两个人轮流说话，听熟悉以后可以跟着模仿。</p><div id="esdialogue" class="book"></div>
+<div class="row" style="margin-top:10px"><button class="primary" onclick="speakESDialogue()">🔊 播放对话</button><button onclick="nextESDialogue()">换一段对话</button></div>
+</div>
+<div class="panel"><h3>💬 跟着说</h3><p class="hint">先听，再模仿。可以重复播放。</p><button class="soft" onclick="speak('${sister?"Hola, ¿cómo estás?":"Hola."}','es-MX')">🔊 ${sister?"Hola, ¿cómo estás?":"Hola"}</button></div>`;
+ window.esVocab=vocab;window.esIdx=0;drawES();renderESDaily();
+}
+function drawES(){let v=window.esVocab[window.esIdx];document.getElementById("esemoji").textContent=v.em;document.getElementById("esword").textContent=v.es;document.getElementById("eszh").textContent=profile==="姐姐"?v.zh:"听一听，再选择对应的意思";document.getElementById("esmsg").textContent="";let opts=profile==="姐姐"?[v.zh,"再听一次","试着跟读"]:["猫","狗","水","你好"];document.getElementById("esoptions").innerHTML=opts.map((o,i)=>`<button class="choice" onclick="esChoice(${i})">${o}</button>`).join("")}
+function esChoice(i){let v=window.esVocab[window.esIdx],correct=profile==="姐姐"?i===0:[ "猫","狗","水","你好"].indexOf(v.zh)===i;if(correct){document.getElementById("esmsg").textContent="¡Muy bien! 太棒了！获得奖励。";reward()}else document.getElementById("esmsg").textContent="没关系，再听一次吧！"}
+function nextES(){window.esIdx=(window.esIdx+1)%window.esVocab.length;drawES()}function prevES(){window.esIdx=(window.esIdx+window.esVocab.length-1)%window.esVocab.length;drawES()}
+
+const cnDailyBooks = {
+ "姐姐":[
+  {title:"小兔找朋友",lines:["早上，小兔来到森林里。","它看见小松鼠在收集松果。","小兔问：“我可以和你一起玩吗？”","小松鼠开心地说：“当然可以！”","它们一起收集松果，成了好朋友。"]},
+  {title:"雨后的彩虹",lines:["雨停了，天空出现一道彩虹。","小鸟飞到树枝上，欣赏美丽的颜色。","小兔也跑出来看彩虹。","它们发现，雨后的世界真美丽。"]}
+ ],
+ "妹妹":[
+  {title:"小猫咪咪",lines:["小猫咪咪出来玩。","它看见一朵花。","花儿真漂亮！","咪咪开心地笑了。"]},
+  {title:"小兔吃苹果",lines:["小兔有一个苹果。","苹果红红的。","小兔咬了一口。","真甜呀！"]}
+ ]
+};
+const cnDailyDialogs = [
+ ["妈妈：早上好！","孩子：早上好，妈妈！","妈妈：今天想吃什么？","孩子：我想吃鸡蛋和面包。"],
+ ["朋友：我们一起玩吗？","孩子：好呀！玩什么？","朋友：我们去看小鱼吧。","孩子：太好了！"]
+];
+const esDailyBooks = {
+ "姐姐":[
+  {title:"El gatito curioso",lines:["El gatito sale al jardín.","Ve una mariposa de muchos colores.","La mariposa vuela sobre una flor.","El gatito la mira y sonríe."]},
+  {title:"Un día en el parque",lines:["Ana va al parque con su papá.","Ve un perro pequeño.","El perro corre y juega con una pelota.","Ana está muy contenta."]}
+ ],
+ "妹妹":[
+  {title:"Mi gato",lines:["Mi gato es pequeño.","Mi gato es bonito.","Come y duerme.","¡Me gusta mi gato!"]},
+  {title:"La pelota",lines:["Veo una pelota.","La pelota es roja.","Juego con la pelota.","¡Qué divertido!"]}
+ ]
+};
+const esDailyDialogs = [
+ [["Mamá","Hola, cariño."],["Niña","Hola, mamá."],["Mamá","¿Tienes hambre?"],["Niña","Sí, quiero pan."]],
+ [["Amiga","¡Hola! ¿Cómo estás?"],["Niña","Estoy bien, gracias."],["Amiga","¿Quieres jugar?"],["Niña","¡Sí, vamos!"]]
+];
+let cnBookIdx=0,cnLineIdx=0,cnDialogIdx=0,esBookIdx=0,esLineIdx=0,esDialogIdx=0;
+function renderCNDaily(){
+ const b=cnDailyBooks[profile][cnBookIdx%cnDailyBooks[profile].length];
+ document.getElementById("cnbookTitle").textContent=b.title;
+ document.getElementById("cnbookLines").innerHTML=b.lines.map((x,i)=>`<div style="padding:5px 0;${i===cnLineIdx?'font-weight:800;color:#9a624e':''}">${i+1}. ${x}</div>`).join("");
+ document.getElementById("cnbookProgress").textContent=`第 ${cnLineIdx+1} / ${b.lines.length} 句`;
+ document.getElementById("cndialogue").innerHTML=cnDialogLines().map(x=>`<div style="padding:5px 0">${x}</div>`).join("");
+}
+function cnDialogLines(){return cnDailyDialogs[cnDialogIdx%cnDailyDialogs.length]}
+function speakCNBook(){speak(cnDailyBooks[profile][cnBookIdx%cnDailyBooks[profile].length].lines.join("。"),"zh-CN")}
+function speakCNLine(){speak(cnDailyBooks[profile][cnBookIdx%cnDailyBooks[profile].length].lines[cnLineIdx],"zh-CN")}
+function nextCNLine(){let b=cnDailyBooks[profile][cnBookIdx%cnDailyBooks[profile].length];cnLineIdx++;if(cnLineIdx>=b.lines.length){cnLineIdx=0;cnBookIdx++}renderCNDaily()}
+function speakCNDialogue(){speak(cnDialogLines().join("。"),"zh-CN")}
+function nextCNDialogue(){cnDialogIdx++;renderCNDaily()}
+function renderESDaily(){
+ const b=esDailyBooks[profile][esBookIdx%esDailyBooks[profile].length];
+ document.getElementById("esbookTitle").textContent=b.title;
+ document.getElementById("esbookLines").innerHTML=b.lines.map((x,i)=>`<div style="padding:5px 0;${i===esLineIdx?'font-weight:800;color:#9a624e':''}">${i+1}. ${x}</div>`).join("");
+ document.getElementById("esbookProgress").textContent=`Frase ${esLineIdx+1} / ${b.lines.length}`;
+ document.getElementById("esdialogue").innerHTML=esDailyDialogs[esDialogIdx%esDailyDialogs.length].map(x=>`<div style="padding:5px 0"><b>${x[0]}:</b> ${x[1]}</div>`).join("");
+}
+function speakESBook(){speak(esDailyBooks[profile][esBookIdx%esDailyBooks[profile].length].lines.join(". "),"es-MX")}
+function speakESLine(){speak(esDailyBooks[profile][esBookIdx%esDailyBooks[profile].length].lines[esLineIdx],"es-MX")}
+function nextESLine(){let b=esDailyBooks[profile][esBookIdx%esDailyBooks[profile].length];esLineIdx++;if(esLineIdx>=b.lines.length){esLineIdx=0;esBookIdx++}renderESDaily()}
+function speakESDialogue(){let lines=esDailyDialogs[esDialogIdx%esDailyDialogs.length].map(x=>x.join(": "));speak(lines.join(". "),"es-MX")}
+function nextESDialogue(){esDialogIdx++;renderESDaily()}
+
+function renderPet(c){let s=state[profile];c.innerHTML=`<div class="panel"><h3>🏡 ${profile}的宠物小屋</h3><p class="hint">学习获得金币，可以给宠物买朋友和装饰。</p><div class="listen"><div style="font-size:70px">${s.pet}</div><div style="font-size:32px">${s.decor}</div><b>欢迎回家！</b></div></div><div class="panel"><h3>🛍️ 宠物商店</h3><div class="petshop"><div class="item"><div class="emoji">🐶</div><b>小狗朋友</b><p class="small">20 枚金币</p><button onclick="buy('pet','🐶',20)">购买</button></div><div class="item"><div class="emoji">🐱</div><b>小猫朋友</b><p class="small">20 枚金币</p><button onclick="buy('pet','🐱',20)">购买</button></div><div class="item"><div class="emoji">🌻</div><b>向日葵装饰</b><p class="small">10 枚金币</p><button onclick="buy('decor','🌻',10)">购买</button></div><div class="item"><div class="emoji">🌈</div><b>彩虹装饰</b><p class="small">10 枚金币</p><button onclick="buy('decor','🌈',10)">购买</button></div></div></div>`}
+function buy(type,val,cost){let s=state[profile];if(s.coins<cost){alert("金币还不够哦！完成学习任务就能获得金币。");return}s.coins-=cost;s[type]=val;save();renderPet(document.getElementById("content"))}
+
+const HANZI_LEVELS = [["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "万", "零", "个", "大", "小", "多", "少", "上", "下", "左", "右", "中", "里", "外", "前", "后", "东", "西", "南", "北", "天", "地", "日", "月", "星", "云", "雨", "风", "雪", "水", "火", "山", "石", "田", "土", "木", "禾", "米"], ["花", "草", "树", "叶", "果", "林", "人", "男", "女", "子", "父", "母", "爸", "妈", "爷", "奶", "哥", "姐", "弟", "妹", "朋", "友", "老", "师", "同", "学", "家", "门", "口", "手", "足", "头", "目", "耳", "鼻", "牙", "心", "身", "体", "你", "我", "他", "她", "们", "自", "己", "宝", "孩", "来", "去"], ["出", "入", "走", "跑", "跳", "坐", "站", "看", "听", "说", "读", "写", "吃", "喝", "睡", "玩", "笑", "哭", "爱", "想", "要", "拿", "放", "开", "关", "打", "拍", "抱", "找", "给", "做", "用", "洗", "穿", "脱", "摸", "闻", "唱", "画", "问", "答", "念", "记", "认", "识", "知", "道", "教", "猫", "狗"], ["牛", "羊", "马", "鸡", "鸭", "鱼", "鸟", "虫", "兔", "猪", "龙", "虎", "熊", "象", "鹿", "猴", "鼠", "蛇", "龟", "竹", "松", "柳", "桃", "梨", "苹", "香", "蕉", "瓜", "葡", "萄", "橘", "菜", "豆", "麦", "谷", "河", "海", "湖", "江", "春", "夏", "秋", "冬", "早", "晚", "白", "黑", "红", "黄", "蓝"], ["绿", "青", "紫", "灰", "粉", "颜", "色", "光", "亮", "明", "暗", "晴", "阴", "冷", "热", "温", "暖", "凉", "快", "雷", "电", "空", "太", "阳", "晨", "午", "衣", "裤", "鞋", "袜", "帽", "裙", "衫", "书", "本", "纸", "笔", "桌", "椅", "床", "灯", "窗", "房", "屋", "园", "车", "船", "路", "桥", "店"], ["钱", "饭", "茶", "蛋", "肉", "面", "包", "糖", "盐", "油", "碗", "筷", "杯", "盘", "锅", "伞", "锁", "钥", "匙", "球", "具", "积", "剪", "刀", "胶", "今", "昨", "年", "时", "分", "秒", "点", "半", "周", "期", "岁", "号", "第", "每", "先", "再", "已", "经", "正", "在", "将", "会", "常", "总", "很"], ["更", "最", "也", "都", "又", "还", "才", "就", "只", "别", "不", "没", "吗", "呢", "吧", "啊", "和", "与", "因", "为", "所", "以", "如", "但", "是", "字", "词", "句", "段", "篇", "课", "文", "题", "案", "意", "思", "声", "音", "语", "言", "故", "事", "名", "数", "方", "法", "办", "领", "真", "仔"], ["细", "容", "易", "困", "难", "确", "错", "误", "清", "楚", "帮", "助", "发", "现", "比", "较", "选", "择", "变", "化", "样", "喜", "欢", "需", "可", "应", "该", "必", "须", "起", "这", "那", "什", "么", "怎", "谁", "哪", "儿", "乐", "高", "兴", "生", "气", "过", "害", "怕", "担", "紧", "张", "安"], ["静", "勇", "敢", "柔", "善", "良", "诚", "实", "礼", "貌", "好", "情", "耐", "努", "力", "聪", "全", "危", "险", "健", "康", "干", "净", "整", "齐", "漂", "美", "丽", "特", "重", "有", "趣", "奇", "怪", "舒", "服", "累", "忙", "闲", "慢", "坏", "对", "假", "谢", "请", "系", "迎", "见", "加", "成"], ["觉", "得", "理", "解", "住", "忘", "练", "习", "完", "始", "结", "束", "终", "于", "原", "其", "当", "然", "能", "定", "概", "突", "遇", "到", "长", "送", "收", "借", "照", "顾", "保", "护", "拾", "准", "备", "等", "待", "带", "回", "进", "远", "近", "低", "短", "轻", "新", "旧", "粗", "圆", "的"]];
+function getHanziProgress() {
+  let p = state[profile].hanzi || {known:[], review:[]};
+  state[profile].hanzi = p; return p;
+}
+function renderHanziCourse() {
+  const p = getHanziProgress();
+  const all = HANZI_LEVELS.flat();
+  const known = new Set(p.known), review = new Set(p.review);
+  const target = profile === "姐姐" ? 5 : 3;
+  let lesson = all.filter(ch => !known.has(ch) && !review.has(ch)).slice(0,target);
+  if (!lesson.length) lesson = all.filter(ch => review.has(ch)).slice(0,target);
+  if (!lesson.length) lesson = all.filter(ch => !known.has(ch)).slice(0,target);
+  const level = Math.min(10, Math.floor(known.size/50)+1);
+  const pct = Math.round(known.size/500*100);
+  const host = document.getElementById('content');
+  host.innerHTML = `
+   <div class="panel">
+    <h3>🧠 中文识字课程 · 500 字</h3>
+    <p class="hint">${profile}的独立识字进度。姐姐每天安排 5 个新字，妹妹每天安排 3 个新字；不熟的字会进入复习。</p>
+    <div class="top"><b>已掌握 ${known.size} / 500</b><span class="small">第 ${level} 阶段</span></div>
+    <div class="progress"><span style="width:${pct}%"></span></div>
+    <div class="small">掌握率 ${pct}% · 待复习 ${review.size} 个</div>
+   </div>
+   <div class="panel">
+    <h3>🌱 今天认识新汉字</h3>
+    <p class="hint">点喇叭听读音，再看字、认字。认识了就标记掌握；还不熟的字会在后续复习。</p>
+    <div class="grid">
+      ${lesson.map(ch=>`<div class="choice"><div class="bigword">${ch}</div><button class="soft" onclick="speak('${ch}','zh-CN')">🔊 听读音</button><div class="row" style="margin-top:8px"><button onclick="markHanzi('${ch}','known')">认识</button><button onclick="markHanzi('${ch}','review')">还不熟</button></div></div>`).join('') || '<p>这一阶段的字都已标记掌握，太棒了！</p>'}
+    </div>
+    <div class="notice">标记后会保存到当前孩子的学习档案。</div>
+   </div>
+   <div class="panel">
+    <h3>📚 500 字学习地图</h3>
+    <p class="hint">共 10 个阶段，每阶段 50 字。绿色表示已掌握，浅黄色表示待复习。</p>
+    ${HANZI_LEVELS.map((arr,i)=>`<div style="margin:12px 0"><b>第 ${i+1} 阶段 · ${i*50+1}–${i*50+50} 字</b><div class="grid" style="grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:6px">${arr.map(ch=>`<div style="text-align:center;border-radius:7px;padding:6px 0;background:${known.has(ch)?'#dff3e7':review.has(ch)?'#fff0d5':'#f7f2ed'}">${ch}</div>`).join('')}</div></div>`).join('')}
+   </div>`;
+}
+function markHanzi(ch, status) {
+  const p=getHanziProgress();
+  p.known=p.known.filter(x=>x!==ch); p.review=p.review.filter(x=>x!==ch);
+  if(status==='known') p.known.push(ch); else p.review.push(ch);
+  save(); renderHanziCourse();
+}
+
+
+const SPANISH_GROUPS = [[["hola", "你好", "👋"], ["adiós", "再见", "👋"], ["gracias", "谢谢", "🙏"], ["por favor", "请", "😊"], ["sí", "是", "👍"], ["no", "不", "🙅"]], [["mamá", "妈妈", "👩"], ["papá", "爸爸", "👨"], ["niño", "男孩/孩子", "🧒"], ["niña", "女孩", "👧"], ["amigo", "朋友", "🧑‍🤝‍🧑"], ["familia", "家庭", "🏡"]], [["agua", "水", "💧"], ["leche", "牛奶", "🥛"], ["pan", "面包", "🍞"], ["manzana", "苹果", "🍎"], ["plátano", "香蕉", "🍌"], ["comida", "食物", "🍽️"]], [["gato", "猫", "🐱"], ["perro", "狗", "🐶"], ["pájaro", "鸟", "🐦"], ["pez", "鱼", "🐟"], ["conejo", "兔子", "🐰"], ["caballo", "马", "🐴"]], [["rojo", "红色", "🔴"], ["azul", "蓝色", "🔵"], ["verde", "绿色", "🟢"], ["amarillo", "黄色", "🟡"], ["grande", "大的", "🐘"], ["pequeño", "小的", "🐭"]], [["uno", "一", "1️⃣"], ["dos", "二", "2️⃣"], ["tres", "三", "3️⃣"], ["cuatro", "四", "4️⃣"], ["cinco", "五", "5️⃣"], ["más", "更多", "➕"]], [["hola, ¿cómo estás?", "你好，你好吗？", "😊"], ["Estoy bien.", "我很好。", "😄"], ["Tengo hambre.", "我饿了。", "🍎"], ["Tengo sed.", "我渴了。", "💧"], ["Quiero agua.", "我想要水。", "🥤"], ["Me gusta.", "我喜欢。", "❤️"]], [["¿Qué es esto?", "这是什么？", "❓"], ["Es un gato.", "这是一只猫。", "🐱"], ["¿Dónde está?", "它在哪里？", "🔎"], ["Aquí está.", "它在这里。", "📍"], ["Ven aquí.", "到这里来。", "👋"], ["Vamos.", "我们走吧。", "🚶"]]];
+function getSpanishProgress() {
+  let p=state[profile].spanish || {known:[],review:[]};
+  state[profile].spanish=p; return p;
+}
+function renderSpanishCourse() {
+  const p=getSpanishProgress(), known=new Set(p.known), review=new Set(p.review);
+  const all=SPANISH_GROUPS.flat();
+  const target=profile==="姐姐"?5:3;
+  let lesson=all.filter(x=>!known.has(x[0])&&!review.has(x[0])).slice(0,target);
+  if(!lesson.length) lesson=all.filter(x=>review.has(x[0])).slice(0,target);
+  if(!lesson.length) lesson=all.filter(x=>!known.has(x[0])).slice(0,target);
+  const host=document.getElementById("content");
+  host.innerHTML=`
+   <div class="panel">
+    <h3>🎧 西班牙语听力与发音</h3>
+    <p class="hint">${profile==="姐姐"?"听词语和句子，再自己朗读。":"先多听、多模仿，配合图片学习简单词语。"}</p>
+    <b>已掌握 ${known.size} / ${all.length}</b>
+    <div class="progress"><span style="width:${Math.round(known.size/all.length*100)}%"></span></div>
+    <div class="small">待复习 ${review.size} 项 · ${profile==="姐姐"?"每天 5 项":"每天 3 项"}</div>
+   </div>
+   <div class="panel">
+    <h3>🔊 今天的听说练习</h3>
+    <p class="hint">先播放标准西班牙语发音，孩子听完后按住/点击麦克风朗读。系统会把识别到的内容与目标文本比较。</p>
+    <div id="spanishLesson"></div>
+    <p class="small">发音检查说明：浏览器语音识别主要判断“说出的词是否正确”，不是专业的音素级口音评分。环境噪音、口音和设备支持会影响结果。</p>
+   </div>
+   <div class="panel">
+    <h3>📚 学习进度</h3>
+    ${SPANISH_GROUPS.map((g,i)=>`<div style="margin:12px 0"><b>第 ${i+1} 组 · ${g.length} 项</b><div class="small">${g.map(x=>x[0]).join(" · ")}</div></div>`).join("")}
+   </div>`;
+  window.currentSpanishLesson=lesson; window.spanishLessonIndex=0; drawSpanishLesson();
+}
+function drawSpanishLesson() {
+  const el=document.getElementById("spanishLesson"); if(!el) return;
+  const list=window.currentSpanishLesson||[], i=window.spanishLessonIndex||0, item=list[i];
+  if(!item){el.innerHTML="<b>今天的西班牙语练习完成啦！</b>";return;}
+  el.innerHTML=`<div class="listen"><div style="font-size:58px">${item[2]}</div><div class="word">${item[0]}</div><div class="small">${item[1]}</div>
+   <div class="row" style="max-width:460px;margin:14px auto">
+    <button class="primary" onclick="speakSpanishTarget()">🔊 听标准发音</button>
+    <button class="soft" onclick="startSpanishRecognition()">🎙️ 我来读</button>
+   </div>
+   <div class="notice" id="spanishFeedback">先听一遍，再自己读出来。</div>
+   <div class="row" style="max-width:460px;margin:10px auto">
+    <button onclick="markSpanish('review')">还不熟</button>
+    <button onclick="markSpanish('known')">我会了</button>
+    <button onclick="nextSpanishLesson()">下一项 →</button>
+   </div></div>`;
+}
+function speakSpanishTarget() {
+ const item=window.currentSpanishLesson[window.spanishLessonIndex||0];
+ if(item) speak(item[0],"es-MX");
+}
+function normalizeSpeech(s) {
+ return (s||"").toLocaleLowerCase("es").normalize("NFD").replace(/[\\u0300-\\u036f¿?¡!.,]/g,"").trim().replace(/\\s+/g," ");
+}
+function startSpanishRecognition() {
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const feedback=document.getElementById("spanishFeedback");
+ if(!SR){feedback.textContent="这台设备/浏览器暂不支持网页语音识别。可以先听标准发音并跟读；可尝试更新 Safari 或使用支持语音识别的浏览器。";return;}
+ const rec=new SR(); rec.lang="es-MX"; rec.interimResults=false; rec.maxAlternatives=3;
+ feedback.textContent="正在听你朗读……请靠近麦克风，清楚地读一遍。";
+ rec.onresult=(event)=>{
+   const said=event.results[0][0].transcript;
+   const target=window.currentSpanishLesson[window.spanishLessonIndex||0][0];
+   if(normalizeSpeech(said)===normalizeSpeech(target)){
+     feedback.textContent=`听到：“${said}”。内容匹配！发音很棒，再听一次巩固吧。`;
+     const p=getSpanishProgress(); if(!p.known.includes(target)) p.known.push(target); p.review=p.review.filter(x=>x!==target); save();
+   } else {
+     feedback.textContent=`听到：“${said}”。目标是：“${target}”。再听标准发音，慢一点试试。`;
+     const p=getSpanishProgress(); if(!p.review.includes(target)) p.review.push(target); save();
+   }
+ };
+ rec.onerror=(e)=>{feedback.textContent="没有听清或麦克风权限未开启（"+e.error+"）。请检查麦克风权限后重试。";};
+ rec.onend=()=>{};
+ try{rec.start();}catch(e){feedback.textContent="语音识别暂时无法启动，请稍后再试。";}
+}
+function markSpanish(status) {
+ const item=window.currentSpanishLesson[window.spanishLessonIndex||0]; if(!item)return;
+ const p=getSpanishProgress(), word=item[0];
+ p.known=p.known.filter(x=>x!==word); p.review=p.review.filter(x=>x!==word);
+ if(status==="known") p.known.push(word); else p.review.push(word);
+ save(); nextSpanishLesson();
+}
+function nextSpanishLesson() {
+ window.spanishLessonIndex=(window.spanishLessonIndex||0)+1;
+ drawSpanishLesson();
+}
+
+setProfile("姐姐");
+</script>
+</body></html>
